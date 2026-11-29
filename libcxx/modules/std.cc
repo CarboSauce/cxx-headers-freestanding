@@ -34,7 +34,6 @@ module;
 #include <cstdarg>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <debugging>
 #include <exception>
 #include <expected>

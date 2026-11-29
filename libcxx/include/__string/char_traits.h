@@ -25,7 +25,6 @@
 #include <__type_traits/is_constant_evaluated.h>
 #include <__utility/is_pointer_in_range.h>
 #include <cstdint>
-#include <iosfwd>
 
 #if _LIBCPP_HAS_WIDE_CHARACTERS
 #include <cwchar> // for wmemcpy

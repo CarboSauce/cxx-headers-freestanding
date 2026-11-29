@@ -14,7 +14,7 @@
 #include <__mbstate_t.h>
 
 #if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
-#  pragma GCC system_header
+#pragma GCC system_header
 #endif
 
 // The goal of this header is to provide std::mbstate_t without requiring all
@@ -22,7 +22,9 @@
 
 _LIBCPP_BEGIN_NAMESPACE_STD
 
+#ifndef __GNUC__
 using ::mbstate_t _LIBCPP_USING_IF_EXISTS;
+#endif
 
 _LIBCPP_END_NAMESPACE_STD
 

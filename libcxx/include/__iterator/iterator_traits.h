@@ -42,7 +42,7 @@
 #include <__utility/declval.h>
 
 #if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
-#  pragma GCC system_header
+#pragma GCC system_header
 #endif
 
 _LIBCPP_BEGIN_NAMESPACE_STD
@@ -50,18 +50,17 @@ _LIBCPP_BEGIN_NAMESPACE_STD
 #if _LIBCPP_STD_VER >= 20
 
 template <class _Tp>
-concept __dereferenceable = requires(_Tp& __t) {
+concept __dereferenceable = requires(_Tp &__t) {
   { *__t } -> __referenceable; // not required to be equality-preserving
 };
 
 // [iterator.traits]
 template <__dereferenceable _Tp>
-using iter_reference_t = decltype(*std::declval<_Tp&>());
+using iter_reference_t = decltype(*std::declval<_Tp &>());
 
 #endif // _LIBCPP_STD_VER >= 20
 
-template <class _Iter>
-struct iterator_traits;
+template <class _Iter> struct iterator_traits;
 
 struct input_iterator_tag {};
 struct output_iterator_tag {};
@@ -74,52 +73,65 @@ struct contiguous_iterator_tag : public random_access_iterator_tag {};
 
 #if _LIBCPP_STD_VER >= 20
 
-// The `cpp17-*-iterator` exposition-only concepts have very similar names to the `Cpp17*Iterator` named requirements
-// from `[iterator.cpp17]`. To avoid confusion between the two, the exposition-only concepts have been banished to
+// The `cpp17-*-iterator` exposition-only concepts have very similar names to
+// the `Cpp17*Iterator` named requirements from `[iterator.cpp17]`. To avoid
+// confusion between the two, the exposition-only concepts have been banished to
 // a "detail" namespace indicating they have a niche use-case.
 namespace __iterator_traits_detail {
 template <class _Ip>
 concept __cpp17_iterator = requires(_Ip __i) {
   { *__i } -> __referenceable;
-  { ++__i } -> same_as<_Ip&>;
+  { ++__i } -> same_as<_Ip &>;
   { *__i++ } -> __referenceable;
 } && copyable<_Ip>;
 
 template <class _Ip>
-concept __cpp17_input_iterator = __cpp17_iterator<_Ip> && equality_comparable<_Ip> && requires(_Ip __i) {
-  typename incrementable_traits<_Ip>::difference_type;
-  typename indirectly_readable_traits<_Ip>::value_type;
-  typename common_reference_t<iter_reference_t<_Ip>&&, typename indirectly_readable_traits<_Ip>::value_type&>;
-  typename common_reference_t<decltype(*__i++)&&, typename indirectly_readable_traits<_Ip>::value_type&>;
-  requires signed_integral<typename incrementable_traits<_Ip>::difference_type>;
-};
+concept __cpp17_input_iterator =
+    __cpp17_iterator<_Ip> && equality_comparable<_Ip> && requires(_Ip __i) {
+      typename incrementable_traits<_Ip>::difference_type;
+      typename indirectly_readable_traits<_Ip>::value_type;
+      typename common_reference_t<
+          iter_reference_t<_Ip> &&,
+          typename indirectly_readable_traits<_Ip>::value_type &>;
+      typename common_reference_t<
+          decltype(*__i++) &&,
+          typename indirectly_readable_traits<_Ip>::value_type &>;
+      requires signed_integral<
+          typename incrementable_traits<_Ip>::difference_type>;
+    };
 
 template <class _Ip>
 concept __cpp17_forward_iterator =
-    __cpp17_input_iterator<_Ip> && constructible_from<_Ip> && is_reference_v<iter_reference_t<_Ip>> &&
-    same_as<remove_cvref_t<iter_reference_t<_Ip>>, typename indirectly_readable_traits<_Ip>::value_type> &&
+    __cpp17_input_iterator<_Ip> && constructible_from<_Ip> &&
+    is_reference_v<iter_reference_t<_Ip>> &&
+    same_as<remove_cvref_t<iter_reference_t<_Ip>>,
+            typename indirectly_readable_traits<_Ip>::value_type> &&
     requires(_Ip __i) {
-      { __i++ } -> convertible_to<_Ip const&>;
+      { __i++ } -> convertible_to<_Ip const &>;
       { *__i++ } -> same_as<iter_reference_t<_Ip>>;
     };
 
 template <class _Ip>
-concept __cpp17_bidirectional_iterator = __cpp17_forward_iterator<_Ip> && requires(_Ip __i) {
-  { --__i } -> same_as<_Ip&>;
-  { __i-- } -> convertible_to<_Ip const&>;
-  { *__i-- } -> same_as<iter_reference_t<_Ip>>;
-};
+concept __cpp17_bidirectional_iterator =
+    __cpp17_forward_iterator<_Ip> && requires(_Ip __i) {
+      { --__i } -> same_as<_Ip &>;
+      { __i-- } -> convertible_to<_Ip const &>;
+      { *__i-- } -> same_as<iter_reference_t<_Ip>>;
+    };
 
 template <class _Ip>
 concept __cpp17_random_access_iterator =
     __cpp17_bidirectional_iterator<_Ip> && totally_ordered<_Ip> &&
     requires(_Ip __i, typename incrementable_traits<_Ip>::difference_type __n) {
-      { __i += __n } -> same_as<_Ip&>;
-      { __i -= __n } -> same_as<_Ip&>;
+      { __i += __n } -> same_as<_Ip &>;
+      { __i -= __n } -> same_as<_Ip &>;
       { __i + __n } -> same_as<_Ip>;
       { __n + __i } -> same_as<_Ip>;
       { __i - __n } -> same_as<_Ip>;
-      { __i - __i } -> same_as<decltype(__n)>; // NOLINT(misc-redundant-expression) ; This is llvm.org/PR54114
+      {
+        __i - __i
+      } -> same_as<decltype(__n)>; // NOLINT(misc-redundant-expression) ; This
+                                   // is llvm.org/PR54114
       { __i[__n] } -> convertible_to<iter_reference_t<_Ip>>;
     };
 } // namespace __iterator_traits_detail
@@ -133,45 +145,78 @@ concept __specifies_members = requires {
 };
 
 template <class _Tp>
-concept __cpp17_iterator_missing_members = !__specifies_members<_Tp> && __iterator_traits_detail::__cpp17_iterator<_Tp>;
+concept __cpp17_iterator_missing_members =
+    !__specifies_members<_Tp> &&
+    __iterator_traits_detail::__cpp17_iterator<_Tp>;
 
 template <class _Tp>
 concept __cpp17_input_iterator_missing_members =
-    __cpp17_iterator_missing_members<_Tp> && __iterator_traits_detail::__cpp17_input_iterator<_Tp>;
+    __cpp17_iterator_missing_members<_Tp> &&
+    __iterator_traits_detail::__cpp17_input_iterator<_Tp>;
 
 // [iterator.traits]/3.2.1
 template <class _Iter>
-using __iterator_traits_member_pointer_or_arrow_or_void_t _LIBCPP_NODEBUG = decltype([]<class _Ip = _Iter> {
-  // If the `qualified-id I::pointer` is valid and denotes a type, `pointer` names that type.
-  if constexpr (requires { typename _Ip::pointer; })
-    return type_identity<_Ip>();
-  // Otherwise, if `decltype(declval<I&>().operator->())` is well-formed, then `pointer` names that type.
-  else if constexpr (requires(_Ip& __iter) { __iter.operator->(); })
-    return type_identity<decltype(std::declval<_Ip&>().operator->())>();
-  // Otherwise, `pointer` names `void`.
-  else
-    return type_identity<void>();
-}())::type;
+struct __iterator_traits_member_pointer_or_arrow_or_void {
+  using type = void;
+};
+
+template <class _Iter>
+  requires requires { typename _Iter::pointer; }
+struct __iterator_traits_member_pointer_or_arrow_or_void<_Iter> {
+  using type = typename _Iter::pointer;
+};
+
+template <class _Iter>
+  requires(
+      !requires { typename _Iter::pointer; } &&
+      requires(_Iter &__iter) { __iter.operator->(); })
+struct __iterator_traits_member_pointer_or_arrow_or_void<_Iter> {
+  using type = decltype(std::declval<_Iter &>().operator->());
+};
+
+template <class _Iter>
+using __iterator_traits_member_pointer_or_arrow_or_void_t _LIBCPP_NODEBUG =
+    typename __iterator_traits_member_pointer_or_arrow_or_void<_Iter>::type;
 
 // [iterator.traits]/3.2.3
+template <class _Iter> struct __iterator_traits_iterator_category {
+  using type = input_iterator_tag;
+};
+
 template <class _Iter>
-using __iterator_traits_iterator_category_t _LIBCPP_NODEBUG = decltype([]<class _It = _Iter> {
-  if constexpr (requires { typename _It::iterator_category; })
-    return typename _It::iterator_category();
-  else if constexpr (!__iterator_traits_detail::__cpp17_forward_iterator<_It>)
-    return input_iterator_tag();
-  else if constexpr (!__iterator_traits_detail::__cpp17_bidirectional_iterator<_It>)
-    return forward_iterator_tag();
-  else if constexpr (!__iterator_traits_detail::__cpp17_random_access_iterator<_It>)
-    return bidirectional_iterator_tag();
-  else
-    return random_access_iterator_tag();
-}());
+  requires requires { typename _Iter::iterator_category; }
+struct __iterator_traits_iterator_category<_Iter> {
+  using type = typename _Iter::iterator_category;
+};
+
+template <class _Iter>
+  requires(!requires { typename _Iter::iterator_category; } &&
+           __iterator_traits_detail::__cpp17_forward_iterator<_Iter>)
+struct __iterator_traits_iterator_category<_Iter> {
+  using type = forward_iterator_tag;
+};
+
+template <class _Iter>
+  requires(!requires { typename _Iter::iterator_category; } &&
+           __iterator_traits_detail::__cpp17_bidirectional_iterator<_Iter>)
+struct __iterator_traits_iterator_category<_Iter> {
+  using type = bidirectional_iterator_tag;
+};
+
+template <class _Iter>
+  requires(!requires { typename _Iter::iterator_category; } &&
+           __iterator_traits_detail::__cpp17_random_access_iterator<_Iter>)
+struct __iterator_traits_iterator_category<_Iter> {
+  using type = random_access_iterator_tag;
+};
+
+template <class _Iter>
+using __iterator_traits_iterator_category_t _LIBCPP_NODEBUG =
+    typename __iterator_traits_iterator_category<_Iter>::type;
 
 // [iterator.traits]/3.4
 // Otherwise, `iterator_traits<I>` has no members by any of the above names.
-template <class>
-struct __iterator_traits {};
+template <class> struct __iterator_traits {};
 
 template <class _Tp>
 using __pointer_member _LIBCPP_NODEBUG = typename _Tp::pointer;
@@ -180,55 +225,52 @@ template <class _Tp>
 using __difference_type_member _LIBCPP_NODEBUG = typename _Tp::difference_type;
 
 // [iterator.traits]/3.1
-// If `I` has valid ([temp.deduct]) member types `difference-type`, `value-type`, `reference`, and
-// `iterator-category`, then `iterator-traits<I>` has the following publicly accessible members:
-template <__specifies_members _Ip>
-struct __iterator_traits<_Ip> {
+// If `I` has valid ([temp.deduct]) member types `difference-type`,
+// `value-type`, `reference`, and `iterator-category`, then `iterator-traits<I>`
+// has the following publicly accessible members:
+template <__specifies_members _Ip> struct __iterator_traits<_Ip> {
   using iterator_category = typename _Ip::iterator_category;
-  using value_type        = typename _Ip::value_type;
-  using difference_type   = typename _Ip::difference_type;
-  using pointer           = __detected_or_t<void, __pointer_member, _Ip>;
-  using reference         = typename _Ip::reference;
+  using value_type = typename _Ip::value_type;
+  using difference_type = typename _Ip::difference_type;
+  using pointer = __detected_or_t<void, __pointer_member, _Ip>;
+  using reference = typename _Ip::reference;
 };
 
 // [iterator.traits]/3.2
-// Otherwise, if `I` satisfies the exposition-only concept `cpp17-input-iterator`,
-// `iterator-traits<I>` has the following publicly accessible members:
+// Otherwise, if `I` satisfies the exposition-only concept
+// `cpp17-input-iterator`, `iterator-traits<I>` has the following publicly
+// accessible members:
 template <__cpp17_input_iterator_missing_members _Ip>
 struct __iterator_traits<_Ip> {
   using iterator_category = __iterator_traits_iterator_category_t<_Ip>;
-  using value_type        = typename indirectly_readable_traits<_Ip>::value_type;
-  using difference_type   = typename incrementable_traits<_Ip>::difference_type;
-  using pointer           = __iterator_traits_member_pointer_or_arrow_or_void_t<_Ip>;
-  using reference         = iter_reference_t<_Ip>;
+  using value_type = typename indirectly_readable_traits<_Ip>::value_type;
+  using difference_type = typename incrementable_traits<_Ip>::difference_type;
+  using pointer = __iterator_traits_member_pointer_or_arrow_or_void_t<_Ip>;
+  using reference = iter_reference_t<_Ip>;
 };
 
-// Otherwise, if `I` satisfies the exposition-only concept `cpp17-iterator`, then
-// `iterator_traits<I>` has the following publicly accessible members:
-template <__cpp17_iterator_missing_members _Ip>
-struct __iterator_traits<_Ip> {
+// Otherwise, if `I` satisfies the exposition-only concept `cpp17-iterator`,
+// then `iterator_traits<I>` has the following publicly accessible members:
+template <__cpp17_iterator_missing_members _Ip> struct __iterator_traits<_Ip> {
   using iterator_category = output_iterator_tag;
-  using value_type        = void;
-  using difference_type   = __detected_or_t<void, __difference_type_member, incrementable_traits<_Ip>>;
-  using pointer           = void;
-  using reference         = void;
+  using value_type = void;
+  using difference_type = __detected_or_t<void, __difference_type_member,
+                                          incrementable_traits<_Ip>>;
+  using pointer = void;
+  using reference = void;
 };
 
-template <class _Ip>
-struct iterator_traits : __iterator_traits<_Ip> {
+template <class _Ip> struct iterator_traits : __iterator_traits<_Ip> {
   using __primary_template _LIBCPP_NODEBUG = iterator_traits;
 };
 
 #else  // _LIBCPP_STD_VER >= 20
 
-template <class _Iter, bool>
-struct __iterator_traits {};
+template <class _Iter, bool> struct __iterator_traits {};
 
-template <class _Iter, bool>
-struct __iterator_traits_impl {};
+template <class _Iter, bool> struct __iterator_traits_impl {};
 
-template <class _Iter>
-struct __iterator_traits_impl<_Iter, true> {
+template <class _Iter> struct __iterator_traits_impl<_Iter, true> {
   typedef typename _Iter::difference_type difference_type;
   typedef typename _Iter::value_type value_type;
   typedef typename _Iter::pointer pointer;
@@ -238,34 +280,36 @@ struct __iterator_traits_impl<_Iter, true> {
 
 template <class _Iter>
 struct __iterator_traits<_Iter, true>
-    : __iterator_traits_impl< _Iter,
-                              is_convertible<typename _Iter::iterator_category, input_iterator_tag>::value ||
-                                  is_convertible<typename _Iter::iterator_category, output_iterator_tag>::value > {};
+    : __iterator_traits_impl<
+          _Iter, is_convertible<typename _Iter::iterator_category,
+                                input_iterator_tag>::value ||
+                     is_convertible<typename _Iter::iterator_category,
+                                    output_iterator_tag>::value> {};
 
-template <class _Tp>
-struct __has_iterator_typedefs {
+template <class _Tp> struct __has_iterator_typedefs {
 private:
+  template <class _Up> static false_type __test(...);
   template <class _Up>
-  static false_type __test(...);
-  template <class _Up>
-  static true_type
-  __test(__void_t<typename _Up::iterator_category>* = nullptr,
-         __void_t<typename _Up::difference_type>*   = nullptr,
-         __void_t<typename _Up::value_type>*        = nullptr,
-         __void_t<typename _Up::reference>*         = nullptr,
-         __void_t<typename _Up::pointer>*           = nullptr);
+  static true_type __test(__void_t<typename _Up::iterator_category> * = nullptr,
+                          __void_t<typename _Up::difference_type> * = nullptr,
+                          __void_t<typename _Up::value_type> * = nullptr,
+                          __void_t<typename _Up::reference> * = nullptr,
+                          __void_t<typename _Up::pointer> * = nullptr);
 
 public:
-  static const bool value = decltype(__test<_Tp>(nullptr, nullptr, nullptr, nullptr, nullptr))::value;
+  static const bool value =
+      decltype(__test<_Tp>(nullptr, nullptr, nullptr, nullptr, nullptr))::value;
 };
 
-// iterator_traits<Iterator> will only have the nested types if Iterator::iterator_category
+// iterator_traits<Iterator> will only have the nested types if
+// Iterator::iterator_category
 //    exists.  Else iterator_traits<Iterator> will be an empty class.  This is a
 //    conforming extension which allows some programs to compile and behave as
 //    the client expects instead of failing at compile time.
 
 template <class _Iter>
-struct iterator_traits : __iterator_traits<_Iter, __has_iterator_typedefs<_Iter>::value> {
+struct iterator_traits
+    : __iterator_traits<_Iter, __has_iterator_typedefs<_Iter>::value> {
   using __primary_template _LIBCPP_NODEBUG = iterator_traits;
 };
 #endif // _LIBCPP_STD_VER >= 20
@@ -274,11 +318,11 @@ template <class _Tp>
 #if _LIBCPP_STD_VER >= 20
   requires is_object_v<_Tp>
 #endif
-struct iterator_traits<_Tp*> {
+struct iterator_traits<_Tp *> {
   typedef ptrdiff_t difference_type;
   typedef __remove_cv_t<_Tp> value_type;
-  typedef _Tp* pointer;
-  typedef _Tp& reference;
+  typedef _Tp *pointer;
+  typedef _Tp &reference;
   typedef random_access_iterator_tag iterator_category;
 #if _LIBCPP_STD_VER >= 20
   typedef contiguous_iterator_tag iterator_concept;
@@ -292,15 +336,16 @@ template <class _Tp>
 using __iterator_concept _LIBCPP_NODEBUG = typename _Tp::iterator_concept;
 
 template <class _Tp, class _Up>
-using __has_iterator_category_convertible_to _LIBCPP_NODEBUG =
-    is_convertible<__detected_or_t<__nat, __iterator_category, iterator_traits<_Tp> >, _Up>;
+using __has_iterator_category_convertible_to _LIBCPP_NODEBUG = is_convertible<
+    __detected_or_t<__nat, __iterator_category, iterator_traits<_Tp>>, _Up>;
 
 template <class _Tp, class _Up>
 using __has_iterator_concept_convertible_to _LIBCPP_NODEBUG =
     is_convertible<__detected_or_t<__nat, __iterator_concept, _Tp>, _Up>;
 
 template <class _Tp>
-using __has_input_iterator_category _LIBCPP_NODEBUG = __has_iterator_category_convertible_to<_Tp, input_iterator_tag>;
+using __has_input_iterator_category _LIBCPP_NODEBUG =
+    __has_iterator_category_convertible_to<_Tp, input_iterator_tag>;
 
 template <class _Tp>
 using __has_forward_iterator_category _LIBCPP_NODEBUG =
@@ -324,47 +369,52 @@ using __has_random_access_iterator_category _LIBCPP_NODEBUG =
 #if _LIBCPP_STD_VER >= 20
 template <class _Tp>
 struct __libcpp_is_contiguous_iterator
-    : _Or< __has_iterator_category_convertible_to<_Tp, contiguous_iterator_tag>,
-           __has_iterator_concept_convertible_to<_Tp, contiguous_iterator_tag> > {};
+    : _Or<__has_iterator_category_convertible_to<_Tp, contiguous_iterator_tag>,
+          __has_iterator_concept_convertible_to<_Tp, contiguous_iterator_tag>> {
+};
 #else
-template <class _Tp>
-struct __libcpp_is_contiguous_iterator : false_type {};
+template <class _Tp> struct __libcpp_is_contiguous_iterator : false_type {};
 #endif
 
 // Any native pointer which is an iterator is also a contiguous iterator.
 template <class _Up>
-struct __libcpp_is_contiguous_iterator<_Up*> : true_type {};
+struct __libcpp_is_contiguous_iterator<_Up *> : true_type {};
 
-template <class _Iter>
-class __wrap_iter;
+template <class _Iter> class __wrap_iter;
 
 template <class _Tp>
-using __has_exactly_input_iterator_category _LIBCPP_NODEBUG =
-    integral_constant<bool,
-                      __has_iterator_category_convertible_to<_Tp, input_iterator_tag>::value &&
-                          !__has_iterator_category_convertible_to<_Tp, forward_iterator_tag>::value>;
+using __has_exactly_input_iterator_category _LIBCPP_NODEBUG = integral_constant<
+    bool,
+    __has_iterator_category_convertible_to<_Tp, input_iterator_tag>::value &&
+        !__has_iterator_category_convertible_to<_Tp,
+                                                forward_iterator_tag>::value>;
 
 template <class _Tp>
 using __has_exactly_forward_iterator_category _LIBCPP_NODEBUG =
-    integral_constant<bool,
-                      __has_iterator_category_convertible_to<_Tp, forward_iterator_tag>::value &&
-                          !__has_iterator_category_convertible_to<_Tp, bidirectional_iterator_tag>::value>;
+    integral_constant<bool, __has_iterator_category_convertible_to<
+                                _Tp, forward_iterator_tag>::value &&
+                                !__has_iterator_category_convertible_to<
+                                    _Tp, bidirectional_iterator_tag>::value>;
 
 template <class _Tp>
 using __has_exactly_bidirectional_iterator_category _LIBCPP_NODEBUG =
-    integral_constant<bool,
-                      __has_iterator_category_convertible_to<_Tp, bidirectional_iterator_tag>::value &&
-                          !__has_iterator_category_convertible_to<_Tp, random_access_iterator_tag>::value>;
+    integral_constant<bool, __has_iterator_category_convertible_to<
+                                _Tp, bidirectional_iterator_tag>::value &&
+                                !__has_iterator_category_convertible_to<
+                                    _Tp, random_access_iterator_tag>::value>;
 
 template <class _InputIterator>
-using __iterator_value_type _LIBCPP_NODEBUG = typename iterator_traits<_InputIterator>::value_type;
+using __iterator_value_type _LIBCPP_NODEBUG =
+    typename iterator_traits<_InputIterator>::value_type;
 
 #if _LIBCPP_STD_VER >= 23
 template <class _InputIterator>
-using __iter_key_type _LIBCPP_NODEBUG = remove_const_t<tuple_element_t<0, __iterator_value_type<_InputIterator>>>;
+using __iter_key_type _LIBCPP_NODEBUG =
+    remove_const_t<tuple_element_t<0, __iterator_value_type<_InputIterator>>>;
 
 template <class _InputIterator>
-using __iter_mapped_type _LIBCPP_NODEBUG = tuple_element_t<1, __iterator_value_type<_InputIterator>>;
+using __iter_mapped_type _LIBCPP_NODEBUG =
+    tuple_element_t<1, __iterator_value_type<_InputIterator>>;
 
 template <class _InputIterator>
 using __iter_to_alloc_type _LIBCPP_NODEBUG =
@@ -372,10 +422,12 @@ using __iter_to_alloc_type _LIBCPP_NODEBUG =
          tuple_element_t<1, __iterator_value_type<_InputIterator>>>;
 #else
 template <class _InputIterator>
-using __iter_key_type _LIBCPP_NODEBUG = __remove_const_t<typename __iterator_value_type<_InputIterator>::first_type>;
+using __iter_key_type _LIBCPP_NODEBUG = __remove_const_t<
+    typename __iterator_value_type<_InputIterator>::first_type>;
 
 template <class _InputIterator>
-using __iter_mapped_type _LIBCPP_NODEBUG = typename __iterator_value_type<_InputIterator>::second_type;
+using __iter_mapped_type _LIBCPP_NODEBUG =
+    typename __iterator_value_type<_InputIterator>::second_type;
 
 template <class _InputIterator>
 using __iter_to_alloc_type _LIBCPP_NODEBUG =
@@ -384,30 +436,35 @@ using __iter_to_alloc_type _LIBCPP_NODEBUG =
 #endif // _LIBCPP_STD_VER >= 23
 
 template <class _Iter>
-using __iterator_iterator_category _LIBCPP_NODEBUG = typename iterator_traits<_Iter>::iterator_category;
+using __iterator_iterator_category _LIBCPP_NODEBUG =
+    typename iterator_traits<_Iter>::iterator_category;
 
 template <class _Iter>
-using __iterator_pointer _LIBCPP_NODEBUG = typename iterator_traits<_Iter>::pointer;
+using __iterator_pointer _LIBCPP_NODEBUG =
+    typename iterator_traits<_Iter>::pointer;
 
 template <class _Iter>
-using __iterator_difference_type _LIBCPP_NODEBUG = typename iterator_traits<_Iter>::difference_type;
+using __iterator_difference_type _LIBCPP_NODEBUG =
+    typename iterator_traits<_Iter>::difference_type;
 
 template <class _Iter>
-using __iterator_reference _LIBCPP_NODEBUG = typename iterator_traits<_Iter>::reference;
+using __iterator_reference _LIBCPP_NODEBUG =
+    typename iterator_traits<_Iter>::reference;
 
 #if _LIBCPP_STD_VER >= 20
 
 // [readable.traits]
 
 // Let `RI` be `remove_cvref_t<I>`. The type `iter_value_t<I>` denotes
-// `indirectly_readable_traits<RI>::value_type` if `iterator_traits<RI>` names a specialization
-// generated from the primary template, and `iterator_traits<RI>::value_type` otherwise.
-// This has to be in this file and not readable_traits.h to break the include cycle between the two.
+// `indirectly_readable_traits<RI>::value_type` if `iterator_traits<RI>` names a
+// specialization generated from the primary template, and
+// `iterator_traits<RI>::value_type` otherwise. This has to be in this file and
+// not readable_traits.h to break the include cycle between the two.
 template <class _Ip>
-using iter_value_t =
-    typename conditional_t<__primary_template<iterator_traits<remove_cvref_t<_Ip> > >,
-                           indirectly_readable_traits<remove_cvref_t<_Ip> >,
-                           iterator_traits<remove_cvref_t<_Ip> > >::value_type;
+using iter_value_t = typename conditional_t<
+    __primary_template<iterator_traits<remove_cvref_t<_Ip>>>,
+    indirectly_readable_traits<remove_cvref_t<_Ip>>,
+    iterator_traits<remove_cvref_t<_Ip>>>::value_type;
 
 #endif // _LIBCPP_STD_VER >= 20
 
